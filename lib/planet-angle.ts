@@ -86,7 +86,7 @@ export function getSatelliteOrbitPath(
     )
 }
 
-function getPlanetElements(planet: PlanetData, at: Date = new Date()) {
+export function getPlanetElements(planet: PlanetData, at: Date = new Date()) {
     const dynamicalDate = planet.orbitRates ? getDynamicalDate(at) : at
     const elapsedDays = getElapsedDays(J2000_EPOCH_UTC, dynamicalDate)
     const elapsedCenturies = elapsedDays / 36525

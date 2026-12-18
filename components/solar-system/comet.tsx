@@ -6,8 +6,10 @@ import { useMemo, useRef, useState } from "react"
 import { Group, Vector3 } from "three"
 import type { Mesh } from "three"
 import type { CometData } from "@/lib/comet-data"
-import { getCometOrbitPath, getCometOrbitPosition } from "@/lib/comet-angle"
-import { getObjectLabelOffset, OrbitLine, type FocusTargetRef } from "./orbit"
+import { getCometOrbitPosition } from "@/lib/comet-angle"
+import { ASTRONOMICAL_UNIT, degToRad } from "@/lib/orbit"
+import { getOrbitPlaneQuaternion, getObjectLabelOffset, type FocusTargetRef } from "./orbit"
+import { EllipseOrbit } from "./ellipse-orbit"
 
 export function Comet({
     data,
@@ -36,14 +38,8 @@ export function Comet({
     const distance = data.distance * scale.distance
     const radius = data.displayRadius * scale.radius
     const initialOrbitPosition = useMemo(() => getCometOrbitPosition(data), [data])
-    const orbitPoints = useMemo(
-        () => getCometOrbitPath(data).map((point) => [
-            distance * point.x,
-            distance * point.y,
-            distance * point.z,
-        ] as [number, number, number]),
-        [data, distance]
-    )
+    const { eccentricity, perihelionDistanceAu, argumentOfPerihelion } = data.orbitalElements
+    const plane = useMemo(() => getOrbitPlaneQuaternion(data.orbitPlane), [data.orbitPlane])
 
     useFrame(() => {
         if (groupRef.current) {
@@ -68,7 +64,17 @@ export function Comet({
 
     return (
         <>
-            <OrbitLine points={orbitPoints} color={data.color} opacity={dimOrbit ? 0.18 : 0.72} />
+            <group quaternion={plane}>
+                <group rotation-y={degToRad(argumentOfPerihelion)}>
+                    <EllipseOrbit
+                        focusedBody={isSelected ? groupRef : undefined}
+                        semiMajorAxis={perihelionDistanceAu * ASTRONOMICAL_UNIT * scale.distance / (1 - eccentricity)}
+                        eccentricity={eccentricity}
+                        color={data.color}
+                        opacity={dimOrbit ? 0.18 : 0.72}
+                    />
+                </group>
+            </group>
 
             <group
                 ref={groupRef}
