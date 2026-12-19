@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { BufferGeometry, Float32BufferAttribute, Group, Vector3 } from "three"
+import { Group, Vector3 } from "three"
 import { PLANETS } from "../../lib/planet-data"
 import { getPlanetOrbitPlane } from "../../lib/planet-angle"
 import { getOrbitPlaneQuaternion } from "../../lib/orbit-frame"
@@ -40,8 +40,7 @@ describe("rendered mean-element satellites", () => {
             const path = new Group()
             root.add(path)
             pathElement.props.ref.current = path
-            const geometry = new BufferGeometry().setAttribute("position", new Float32BufferAttribute(new Float32Array(257 * 3), 3))
-            pathElement.props.children.props.geometryRef.current = geometry
+            const { semiMajorAxis, eccentricity } = pathElement.props.children.props
             const body = new Group()
             root.add(body)
             element.props.children[1].props.ref.current = body
@@ -52,24 +51,16 @@ describe("rendered mean-element satellites", () => {
                 .multiplyScalar(1 / ASTRONOMICAL_UNIT).add(parent.position)
             expect(world.distanceTo(expected) * ASTRONOMICAL_UNIT).toBeLessThan(2)
             expect(focus.current!.distanceTo(world)).toBeLessThan(1e-12)
-            const positions = geometry.getAttribute("position")
-            const pathCenter = new Vector3().fromBufferAttribute(positions, 0).applyMatrix4(root.matrixWorld)
-            expect(pathCenter.distanceTo(world) * ASTRONOMICAL_UNIT).toBeLessThan(0.2)
-
-            // Advance between path refreshes and measure against actual line
-            // segments, not merely against the mathematical interpolation.
-            time.current = new Date(time.current.getTime() + satellite.orbitalPeriod * MS_PER_DAY / 32)
-            frames[0]()
-            const point = body.getWorldPosition(new Vector3())
-            let closest = Infinity
-            for (let i = 1; i < positions.count; i++) {
-                const a = new Vector3().fromBufferAttribute(positions, i - 1).applyMatrix4(root.matrixWorld)
-                const b = new Vector3().fromBufferAttribute(positions, i).applyMatrix4(root.matrixWorld)
-                const delta = b.clone().sub(a)
-                const t = Math.max(0, Math.min(1, point.clone().sub(a).dot(delta) / delta.lengthSq()))
-                closest = Math.min(closest, point.distanceTo(a.addScaledVector(delta, t)))
+            // Transform into the actual orbit frame and check the focus-offset ellipse.
+            for (const fraction of [0, 1 / 32, 0.5, 12.25]) {
+                time.current = new Date(Date.parse("2026-11-28T00:07:00Z") + fraction * satellite.orbitalPeriod * MS_PER_DAY)
+                frames[0]()
+                const point = path.worldToLocal(body.getWorldPosition(new Vector3()))
+                const x = point.x / semiMajorAxis + eccentricity
+                const z = point.z / (semiMajorAxis * Math.sqrt(1 - eccentricity ** 2))
+                expect(point.y * ASTRONOMICAL_UNIT).toBeCloseTo(0, 5)
+                expect(x * x + z * z).toBeCloseTo(1, 8)
             }
-            expect(closest * ASTRONOMICAL_UNIT).toBeLessThan(satellite.radius)
         }
     )
 })

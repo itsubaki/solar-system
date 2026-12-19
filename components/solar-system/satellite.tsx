@@ -4,12 +4,14 @@ import { useMemo, useRef, useState } from "react"
 import { Html } from "@react-three/drei"
 import { useFrame } from "@react-three/fiber"
 import { Quaternion, Vector3 } from "three"
-import type { BufferGeometry, Group } from "three"
+import type { Group } from "three"
 import type { PoleDirection, SatelliteData } from "@/lib/planet-data"
-import { J2000_EPOCH_UTC, MS_PER_DAY } from "@/lib/orbit"
-import { getSatellitePathKm } from "@/lib/body-position"
+import { J2000_EPOCH_UTC } from "@/lib/orbit"
+import { getOrbitFrameQuaternion } from "@/lib/orbit-frame"
+import { getSatelliteOrbitState } from "@/lib/planet-angle"
 import { getCalculatedSatelliteState } from "@/lib/satellite-model"
-import { AxialTiltIndicator, getAxisQuaternion, getLocalPoleVector, getObjectLabelOffset, OrbitLine, type FocusTargetRef } from "./orbit"
+import { AxialTiltIndicator, getAxisQuaternion, getLocalPoleVector, getObjectLabelOffset, type FocusTargetRef } from "./orbit"
+import { EllipseOrbit } from "./ellipse-orbit"
 
 const IDENTITY_QUATERNION = new Quaternion()
 
@@ -21,6 +23,7 @@ export function Satellite({
     dimOrbit,
     orbitOpacity,
     focusTargetRef,
+    parentPoleDirection,
     parentOrbitPlaneQuaternion,
     scale,
 }: {
@@ -42,20 +45,12 @@ export function Satellite({
     const frameRef = useRef<Group>(null)
     const pathRef = useRef<Group>(null)
     const axisRef = useRef<Group>(null)
-    const pathGeometryRef = useRef<BufferGeometry>(null)
-    const lastPathTimeRef = useRef<number | null>(null)
     const worldPositionRef = useRef(new Vector3())
     const [hovered, setHovered] = useState(false)
     const radius = satellite.radius * scale.radius
     const orbitPlaneQuaternion = useMemo(() => parentOrbitPlaneQuaternion.clone().invert(), [parentOrbitPlaneQuaternion])
     const axisQuaternion = useMemo(() => getAxisQuaternion(getLocalPoleVector(satellite.poleDirection, IDENTITY_QUATERNION)), [satellite.poleDirection])
     const initialState = useMemo(() => getCalculatedSatelliteState(satellite.name, new Date(J2000_EPOCH_UTC))!, [satellite.name])
-    const orbitPoints = useMemo(
-        () => getSatellitePathKm(satellite, new Date(J2000_EPOCH_UTC)).map((point) => [
-            scale.distance * point.x, scale.distance * point.y, scale.distance * point.z,
-        ] as [number, number, number]),
-        [scale.distance, satellite]
-    )
 
     useFrame(() => {
         if (!groupRef.current) {
@@ -65,15 +60,10 @@ export function Satellite({
         const at = simTimeRef.current
         const state = getCalculatedSatelliteState(satellite.name, at)!
         frameRef.current?.quaternion.copy(parentOrbitPlaneQuaternion).invert()
-        const geometry = pathGeometryRef.current
-        if (geometry && (lastPathTimeRef.current === null ||
-            Math.abs(at.getTime() - lastPathTimeRef.current) > Math.abs(satellite.orbitalPeriod) * MS_PER_DAY / 128)) {
-            const attribute = geometry.getAttribute("position")
-            getSatellitePathKm(satellite, at).forEach((point, i) =>
-                attribute.setXYZ(i, point.x * scale.distance, point.y * scale.distance, point.z * scale.distance))
-            attribute.needsUpdate = true
-            geometry.computeBoundingSphere()
-            lastPathTimeRef.current = at.getTime()
+        if (pathRef.current) {
+            const orbit = getSatelliteOrbitState(satellite, at)
+            pathRef.current.quaternion.copy(getOrbitFrameQuaternion(orbit.plane, parentPoleDirection))
+            pathRef.current.rotateY(orbit.argumentOfPeriapsis)
         }
         groupRef.current.position.set(state.position.x, state.position.y, state.position.z).multiplyScalar(scale.distance)
 
@@ -91,7 +81,13 @@ export function Satellite({
     return (
         <group ref={frameRef} quaternion={orbitPlaneQuaternion}>
             <group ref={pathRef}>
-                <OrbitLine geometryRef={pathGeometryRef} points={orbitPoints} color={satellite.color} opacity={orbitOpacity ?? (dimOrbit ? 0.18 : 0.72)} />
+                <EllipseOrbit
+                    focusedBody={isSelected ? groupRef : undefined}
+                    semiMajorAxis={satellite.distance * scale.distance}
+                    eccentricity={satellite.orbitPhase.eccentricity}
+                    color={satellite.color}
+                    opacity={orbitOpacity ?? (dimOrbit ? 0.18 : 0.72)}
+                />
             </group>
 
             <group

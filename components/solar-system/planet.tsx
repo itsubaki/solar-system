@@ -3,13 +3,15 @@
 import { useRef, useState, useMemo } from "react"
 import { useFrame } from "@react-three/fiber"
 import { Html } from "@react-three/drei"
-import { DoubleSide, Vector3, Color } from "three"
+import { DoubleSide, Quaternion, Vector3, Color } from "three"
 import type { Group, Mesh } from "three"
 import type { PlanetData, SatelliteData } from "@/lib/planet-data"
-import { getPlanetOrbitPath, getPlanetOrbitPlane, getPlanetOrbitPosition } from "@/lib/planet-angle"
+import { degToRad } from "@/lib/orbit"
+import { getPlanetElements, getPlanetOrbitPlane, getPlanetOrbitPosition } from "@/lib/planet-angle"
 import { getPlanetPositionKm } from "@/lib/body-position"
 import { ringVertexShader, ringFragmentShader } from "@/lib/ring-shader"
-import { AxialTiltIndicator, getAxisQuaternion, getLocalPoleVector, getObjectLabelOffset, getOrbitPlaneQuaternion, getRingQuaternion, OrbitLine, type FocusTargetRef } from "./orbit"
+import { AxialTiltIndicator, getAxisQuaternion, getLocalPoleVector, getObjectLabelOffset, getOrbitPlaneQuaternion, getRingQuaternion, type FocusTargetRef } from "./orbit"
+import { EllipseOrbit } from "./ellipse-orbit"
 import { Satellite } from "./satellite"
 
 export function Planet({
@@ -43,6 +45,7 @@ export function Planet({
     }
 }) {
     const groupRef = useRef<Group>(null)
+    const orbitRef = useRef<Group>(null)
     const planetRef = useRef<Mesh>(null)
     const worldPositionRef = useRef(new Vector3())
     const localPositionRef = useRef(new Vector3())
@@ -54,14 +57,15 @@ export function Planet({
         () => getPlanetOrbitPosition(data, orbitEpoch),
         [data, orbitEpoch]
     )
-    const orbitPoints = useMemo(
-        () => getPlanetOrbitPath(data, undefined, orbitEpoch).map((point) => [
-            distance * point.x,
-            0,
-            distance * point.z,
-        ] as [number, number, number]),
-        [data, distance, orbitEpoch]
-    )
+    const elements = useMemo(() => getPlanetElements(data, orbitEpoch), [data, orbitEpoch])
+    const semiMajorAxis = distance * elements.semiMajorAxisScale
+    const periapsis = useMemo(() => {
+        const angle = degToRad(elements.longitudeOfPeriapsis - elements.longitudeOfAscendingNode)
+        return new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), angle)
+    }, [elements])
+    const periapsisDirection = useMemo(() => new Vector3(1, 0, 0).applyQuaternion(periapsis), [periapsis])
+    const direction = useRef(new Vector3())
+    const planar = useRef(new Vector3())
     const ringUniforms = useMemo(
         () => data.rings?.map((ring) => ({
             innerColor: { value: new Color(ring.color) },
@@ -96,6 +100,21 @@ export function Planet({
             localPositionRef.current.set(position.x, position.y, position.z)
                 .applyQuaternion(inverseOrbitPlaneQuaternion).multiplyScalar(scale.distance)
             groupRef.current.position.copy(localPositionRef.current)
+
+            // The daily elements describe the Earth-Moon barycenter for Earth.
+            // Fit the display ellipse to the current center without moving the
+            // Sun from its focus or changing the simulated body positions.
+            if (orbitRef.current) {
+                const point = localPositionRef.current
+                direction.current.copy(point).normalize()
+                planar.current.set(point.x, 0, point.z).normalize()
+                orbitRef.current.quaternion.setFromUnitVectors(planar.current, direction.current).multiply(periapsis)
+                const e = elements.eccentricity
+                const cosAnomaly = planar.current.dot(periapsisDirection)
+                // r = a(1 - e²) / (1 + e cos ν)
+                const a = point.length() * (1 + e * cosAnomaly) / (1 - e * e)
+                orbitRef.current.scale.setScalar(a / semiMajorAxis)
+            }
         }
 
         if (planetRef.current) {
@@ -114,7 +133,15 @@ export function Planet({
     })
     return (
         <group quaternion={orbitPlaneQuaternion}>
-            <OrbitLine points={orbitPoints} color={data.color} opacity={dimOrbit ? 0.18 : 0.72} />
+            <group ref={orbitRef} quaternion={periapsis}>
+                <EllipseOrbit
+                    focusedBody={isSelected ? groupRef : undefined}
+                    semiMajorAxis={semiMajorAxis}
+                    eccentricity={elements.eccentricity}
+                    color={data.color}
+                    opacity={dimOrbit ? 0.18 : 0.72}
+                />
+            </group>
 
             <group
                 ref={groupRef}

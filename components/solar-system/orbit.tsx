@@ -1,7 +1,6 @@
 "use client"
 
-import { useMemo, type Ref } from "react"
-import { Quaternion, Vector3, type BufferGeometry } from "three"
+import { Quaternion, Vector3 } from "three"
 import { getPoleVector } from "@/lib/orbit-frame"
 import type { PoleDirection } from "@/lib/planet-data"
 
@@ -11,41 +10,8 @@ export type FocusTargetRef = {
     current: Vector3 | null
 }
 
-type OrbitPoint = [number, number, number]
-
 const SCENE_UP = new Vector3(0, 1, 0)
 const SCENE_FORWARD = new Vector3(0, 0, 1)
-
-export function OrbitLine({
-    points,
-    color,
-    opacity = 1,
-    geometryRef,
-}: {
-    points: OrbitPoint[]
-    color: string
-    opacity?: number
-    geometryRef?: Ref<BufferGeometry>
-}) {
-    const positions = useMemo(() => new Float32Array(points.flat()), [points])
-
-    return (
-        <line>
-            <bufferGeometry ref={geometryRef}>
-                <bufferAttribute
-                    attach="attributes-position"
-                    args={[positions, 3]}
-                    count={positions.length / 3}
-                />
-            </bufferGeometry>
-            <lineBasicMaterial
-                color={color}
-                transparent={opacity < 1}
-                opacity={opacity}
-            />
-        </line>
-    )
-}
 
 export function AxialTiltIndicator({
     radius,
