@@ -27,19 +27,8 @@ export function Clock({
     const text = isMounted ? formatDateTime(simTime) : "0000/00/00 00:00:00"
 
     return (
-        <div style={{
-            position: 'relative',
-            background: 'rgba(0,0,0,0.5)',
-            color: 'white',
-            padding: '6px',
-            borderRadius: 8,
-            fontSize: 12,
-            fontFamily: 'monospace',
-            letterSpacing: 1,
-            pointerEvents: 'none',
-            userSelect: 'none',
-            minWidth: 120,
-            textAlign: 'center',
-        }}>{text}</div>
+        <div className="pointer-events-none select-none rounded-lg bg-black/60 px-1.5 py-1 font-mono text-[11px] tabular-nums text-white/90 sm:text-xs sm:tracking-wide">
+            {text}
+        </div>
     )
 }

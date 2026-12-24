@@ -1,5 +1,6 @@
 "use client"
 
+import { ChevronDown, ChevronLeft, ChevronRight, FastForward, Scaling, SlidersHorizontal } from "lucide-react"
 import { Suspense, useState, useEffect, useMemo, useRef, useCallback } from "react"
 import { Canvas, useFrame } from "@react-three/fiber"
 import { PerspectiveCamera } from "@react-three/drei"
@@ -304,6 +305,7 @@ export function SolarSystem() {
     const [objectScaleIndex, setObjectScaleIndex] = useState(1)
     const [showDwarfPlanets, setShowDwarfPlanets] = useState(false)
     const [showComets, setShowComets] = useState(false)
+    const [optionsOpen, setOptionsOpen] = useState(true)
     const [galaxy, setGalaxy] = useState<number | null>(null)
     const [showProbes, setShowProbes] = useState(false)
     const [showPlanetInfo, setShowPlanetInfo] = useState(false)
@@ -609,12 +611,14 @@ export function SolarSystem() {
 
                 <button
                     type="button"
-                    className="text-xs text-muted-foreground mt-1 bg-transparent border-none p-0 m-0 cursor-pointer font-normal select-none"
-                    style={{ outline: "none" }}
+                    className="mt-1 inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-white/20 bg-zinc-950/75 px-3 text-xs text-white/80 backdrop-blur-md transition-colors active:bg-zinc-800 focus-visible:outline-cyan-300"
                     aria-label="Change object scale"
                     onClick={() => updateObjectScaleIndex((prev) => (prev + 1) % OBJECT_SCALE_OPTIONS.length)}
                 >
-                    Object scale {objectScaleOption.label} (volume x10<sup>{objectScaleOption.sup}</sup>)
+                    <Scaling size={16} aria-hidden="true" />
+                    Object scale
+                    <span className="font-semibold tabular-nums text-cyan-300">{objectScaleOption.label}</span>
+                    <span className="border-l border-white/20 pl-2 text-white/60">Volume x10<sup>{objectScaleOption.sup}</sup></span>
                 </button>
             </div>
 
@@ -639,22 +643,20 @@ export function SolarSystem() {
 
             <button
                 aria-label="Previous target"
-                className="absolute left-0 top-1/2 z-50 -translate-y-1/2 text-4xl font-bold text-card-foreground bg-transparent border-none p-2 m-0 focus:outline-none select-none block sm:hidden transition-colors hover:bg-primary/15 hover:text-primary"
-                style={{ pointerEvents: "auto", background: "none" }}
+                className="absolute left-1 top-1/2 z-50 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-zinc-950/65 text-white backdrop-blur-sm transition-colors active:bg-cyan-400/20 focus-visible:outline-cyan-300 sm:hidden"
                 onClick={selectPrevTarget}
                 tabIndex={0}
             >
-                &lt;
+                <ChevronLeft size={24} aria-hidden="true" />
             </button>
 
             <button
                 aria-label="Next target"
-                className="absolute right-0 top-1/2 z-50 -translate-y-1/2 text-4xl font-bold text-card-foreground bg-transparent border-none p-2 m-0 focus:outline-none select-none block sm:hidden transition-colors hover:bg-primary/15 hover:text-primary"
-                style={{ pointerEvents: "auto", background: "none" }}
+                className="absolute right-1 top-1/2 z-50 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-zinc-950/65 text-white backdrop-blur-sm transition-colors active:bg-cyan-400/20 focus-visible:outline-cyan-300 sm:hidden"
                 onClick={selectNextTarget}
                 tabIndex={0}
             >
-                &gt;
+                <ChevronRight size={24} aria-hidden="true" />
             </button>
 
             <div
@@ -690,35 +692,56 @@ export function SolarSystem() {
                     <span aria-hidden="true" className="leading-none">−</span>
                 </div>
 
-                <div
-                    role="group"
-                    aria-label="Display options"
-                    className="w-32 rounded-2xl border border-white/25 bg-zinc-950/75 p-1 shadow-lg backdrop-blur-md"
-                >
-                    <MobileToggle
-                        label="Dwarfs"
-                        active={showDwarfPlanets}
-                        toggle={toggleDwarfPlanets}
-                        icon="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M7 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M13 15a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0 M15 7h.1 M8 16h.1"
-                    />
-                    <MobileToggle
-                        label="Comets"
-                        active={showComets}
-                        toggle={toggleComets}
-                        icon="M3 16a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M5 12 20 3 M11 20l10-10 M13 12l7-5"
-                    />
-                    <MobileToggle
-                        label="Probes"
-                        active={showProbes}
-                        toggle={toggleProbes}
-                        icon="M9 7h6v10H9z M2 9h7v6H2z M15 9h7v6h-7z M5.5 9v6 M18.5 9v6 M12 7V3 M10 20h4 M12 17v3"
-                    />
-                    <MobileToggle
-                        label="Trails"
-                        active={galaxy !== null}
-                        toggle={toggleGalaxy}
-                        icon="M5 20C-3 15 6 4 15 5c9 1 4 12-4 11-5-.6-2-6 2-5 M19 4c8 5-1 16-10 15-9-1-4-12 4-11 5 .6 2 6-2 5"
-                    />
+                <div className="flex flex-col items-start gap-1.5">
+                    <div
+                        id="mobile-display-options"
+                        hidden={!optionsOpen}
+                        role="group"
+                        aria-label="Display options"
+                        className="w-32 rounded-2xl border border-white/25 bg-zinc-950/75 p-1 shadow-lg backdrop-blur-md"
+                    >
+                        <MobileToggle
+                            label="Dwarfs"
+                            active={showDwarfPlanets}
+                            toggle={toggleDwarfPlanets}
+                            icon="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M7 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M13 15a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0 M15 7h.1 M8 16h.1"
+                        />
+                        <MobileToggle
+                            label="Comets"
+                            active={showComets}
+                            toggle={toggleComets}
+                            icon="M3 16a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M5 12 20 3 M11 20l10-10 M13 12l7-5"
+                        />
+                        <MobileToggle
+                            label="Probes"
+                            active={showProbes}
+                            toggle={toggleProbes}
+                            icon="M9 7h6v10H9z M2 9h7v6H2z M15 9h7v6h-7z M5.5 9v6 M18.5 9v6 M12 7V3 M10 20h4 M12 17v3"
+                        />
+                        <MobileToggle
+                            label="Trails"
+                            active={galaxy !== null}
+                            toggle={toggleGalaxy}
+                            icon="M5 20C-3 15 6 4 15 5c9 1 4 12-4 11-5-.6-2-6 2-5 M19 4c8 5-1 16-10 15-9-1-4-12 4-11 5 .6 2 6-2 5"
+                        />
+                    </div>
+                    <button
+                        type="button"
+                        aria-label={optionsOpen ? "Hide display options" : "Show display options"}
+                        aria-expanded={optionsOpen}
+                        aria-controls="mobile-display-options"
+                        onClick={() => setOptionsOpen(open => !open)}
+                        className="flex h-11 items-center justify-center gap-2 rounded-full border border-white/25 bg-zinc-950/75 px-3 text-sm font-medium text-white/90 backdrop-blur-md active:bg-zinc-800"
+                    >
+                        {optionsOpen ? (
+                            <ChevronDown size={20} aria-hidden="true" />
+                        ) : (
+                            <>
+                                <SlidersHorizontal size={18} aria-hidden="true" />
+                                Display
+                            </>
+                        )}
+                    </button>
                 </div>
             </div>
 
@@ -889,11 +912,11 @@ export function SolarSystem() {
 
                 <button
                     type="button"
-                    className="rounded-full bg-primary/15 px-2 py-1 text-[10px] font-medium text-primary transition hover:bg-primary/30 focus:outline-none"
-                    style={{ cursor: "pointer", minWidth: "100px", marginRight: "6px" }}
+                    className="inline-flex h-11 min-w-28 cursor-pointer items-center justify-center gap-2 rounded-full border border-cyan-300/25 bg-cyan-950/70 px-3 text-xs font-medium text-cyan-300 backdrop-blur-md transition-colors active:bg-cyan-900 focus-visible:outline-cyan-300"
                     aria-label="Change orbit speed"
                     onClick={() => setOrbitSpeedIndex((prev) => (prev + 1) % ORBIT_SPEED_OPTIONS.length)}
                 >
+                    <FastForward size={16} aria-hidden="true" />
                     {ORBIT_SPEED_OPTIONS[orbitSpeedIndex].label}
                 </button>
             </div>
