@@ -15,6 +15,7 @@ export function Comet({
     data,
     onSelect,
     isSelected,
+    galaxy = false,
     dimOrbit,
     focusTargetRef,
     simTimeRef,
@@ -23,6 +24,7 @@ export function Comet({
     data: CometData
     onSelect: (comet: CometData | null) => void
     isSelected: boolean
+    galaxy?: boolean
     dimOrbit: boolean
     focusTargetRef?: FocusTargetRef | null
     simTimeRef: { current: Date }
@@ -64,7 +66,7 @@ export function Comet({
 
     return (
         <>
-            <group quaternion={plane}>
+            <group visible={!galaxy} quaternion={plane}>
                 <group rotation-y={degToRad(argumentOfPerihelion)}>
                     <EllipseOrbit
                         focusedBody={isSelected ? groupRef : undefined}

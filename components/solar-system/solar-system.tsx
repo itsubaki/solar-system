@@ -218,7 +218,7 @@ function Scene({
 
             {galaxy !== null && <GalacticTrail start={galaxy} clock={simTimeRef} dim={false} />}
             {galaxy !== null && visiblePlanets.map(planet => (
-                <GalacticTrail start={galaxy} key={planet.name} planet={planet} clock={simTimeRef}
+                <GalacticTrail start={galaxy} key={planet.name} body={planet} clock={simTimeRef}
                     dim={shouldDimOrbits && selectedPlanet?.name !== planet.name} />
             ))}
             <Sun
@@ -252,8 +252,13 @@ function Scene({
                 />
             ))}
 
+            {galaxy !== null && showComets && COMETS.map(comet => (
+                <GalacticTrail start={galaxy} key={comet.name} body={comet} clock={simTimeRef}
+                    dim={shouldDimOrbits && selectedComet?.name !== comet.name} />
+            ))}
             {showComets && COMETS.map((comet) => (
                 <Comet
+                    galaxy={galaxy !== null}
                     key={comet.name}
                     data={comet}
                     onSelect={onSelectComet}
@@ -268,8 +273,13 @@ function Scene({
                 />
             ))}
 
+            {galaxy !== null && showProbes && PROBES.map(probe => (
+                <GalacticTrail start={galaxy} key={probe.name} body={probe} clock={simTimeRef}
+                    dim={shouldDimOrbits && selectedProbe?.name !== probe.name} />
+            ))}
             {showProbes && PROBES.map((probe) => (
                 <Probe
+                    galaxy={galaxy !== null}
                     key={probe.name}
                     data={probe}
                     onSelect={onSelectProbe}
@@ -648,18 +658,18 @@ export function SolarSystem() {
             </button>
 
             <div
-                className="absolute bottom-0 left-0 z-40 flex items-end gap-3 sm:hidden"
+                className="absolute bottom-0 left-0 z-40 flex items-end gap-1 sm:hidden"
                 style={{
-                    left: "calc(env(safe-area-inset-left) + 1rem)",
+                    left: "calc(env(safe-area-inset-left) + 0.25rem)",
                     bottom: "calc(env(safe-area-inset-bottom) + 2.5rem)",
                 }}
             >
-                <div className="flex flex-col items-center gap-2 rounded-full bg-background/65 px-2 py-2 text-[18px] font-medium text-foreground ring-1 ring-white/15 backdrop-blur-sm">
-                    <span className="leading-none">+</span>
-                    <div className="relative flex h-24 items-center justify-center">
-                        <div className="pointer-events-none absolute left-1/2 top-0 h-24 w-1 -translate-x-1/2 rounded-full bg-white/20" />
+                <div className="flex h-[186px] w-11 flex-col items-center justify-between py-1 text-xl text-white select-none">
+                    <span aria-hidden="true" className="leading-none">+</span>
+                    <div className="relative flex h-32 w-full items-center justify-center">
+                        <div className="pointer-events-none absolute h-full w-0.5 rounded-full bg-white/30" />
                         <div
-                            className="pointer-events-none absolute left-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-[0_0_0_2px_rgba(10,14,24,0.9)]"
+                            className="pointer-events-none absolute h-3.5 w-3.5 -translate-y-1/2 rounded-full bg-white shadow-md"
                             style={{ top: zoomSliderThumbTop }}
                         />
                         <input
@@ -668,7 +678,7 @@ export function SolarSystem() {
                             max={ZOOM_SLIDER_MAX}
                             step={1}
                             aria-label="Zoom"
-                            className="absolute w-24 -rotate-90 appearance-none border-0 bg-transparent opacity-0 outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0"
+                            className="absolute h-11 w-32 -rotate-90 touch-none appearance-none opacity-0"
                             value={zoomSliderValue}
                             onChange={(event) => {
                                 setDesiredCameraDistance(
@@ -677,45 +687,38 @@ export function SolarSystem() {
                             }}
                         />
                     </div>
-                    <span className="leading-none">-</span>
+                    <span aria-hidden="true" className="leading-none">−</span>
                 </div>
 
-                <div className="flex flex-col gap-4">
-                    <button
-                        type="button"
-                        className={`rounded-full px-2 py-1 text-[12px] font-medium transition focus:outline-none ${showDwarfPlanets ? "bg-primary text-primary-foreground" : "bg-background/65 text-foreground ring-1 ring-white/15 backdrop-blur-sm"}`}
-                        aria-pressed={showDwarfPlanets}
-                        onClick={toggleDwarfPlanets}
-                    >
-                        Dwarfs
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`rounded-full px-2 py-1 text-[12px] font-medium transition focus:outline-none ${showComets ? "bg-primary text-primary-foreground" : "bg-background/65 text-foreground ring-1 ring-white/15 backdrop-blur-sm"}`}
-                        aria-pressed={showComets}
-                        onClick={toggleComets}
-                    >
-                        Comets
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`rounded-full px-2 py-1 text-[12px] font-medium transition focus:outline-none ${showProbes ? "bg-primary text-primary-foreground" : "bg-background/65 text-foreground ring-1 ring-white/15 backdrop-blur-sm"}`}
-                        aria-pressed={showProbes}
-                        onClick={toggleProbes}
-                    >
-                        Probes
-                    </button>
-
-                    <button
-                        type="button"
-                        className={`rounded-full px-2 py-1 text-[12px] font-medium transition focus:outline-none ${galaxy !== null ? "bg-primary text-primary-foreground" : "bg-background/65 text-foreground ring-1 ring-white/15 backdrop-blur-sm"}`}
-                        aria-pressed={galaxy !== null}
-                        onClick={toggleGalaxy}
-                    >
-                        Galaxy
-                    </button>
+                <div
+                    role="group"
+                    aria-label="Display options"
+                    className="w-32 rounded-2xl border border-white/25 bg-zinc-950/75 p-1 shadow-lg backdrop-blur-md"
+                >
+                    <MobileToggle
+                        label="Dwarfs"
+                        active={showDwarfPlanets}
+                        toggle={toggleDwarfPlanets}
+                        icon="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M7 9a2 2 0 1 0 4 0 2 2 0 1 0-4 0 M13 15a1.5 1.5 0 1 0 3 0 1.5 1.5 0 1 0-3 0 M15 7h.1 M8 16h.1"
+                    />
+                    <MobileToggle
+                        label="Comets"
+                        active={showComets}
+                        toggle={toggleComets}
+                        icon="M3 16a5 5 0 1 0 10 0 5 5 0 1 0-10 0 M5 12 20 3 M11 20l10-10 M13 12l7-5"
+                    />
+                    <MobileToggle
+                        label="Probes"
+                        active={showProbes}
+                        toggle={toggleProbes}
+                        icon="M9 7h6v10H9z M2 9h7v6H2z M15 9h7v6h-7z M5.5 9v6 M18.5 9v6 M12 7V3 M10 20h4 M12 17v3"
+                    />
+                    <MobileToggle
+                        label="Galaxy"
+                        active={galaxy !== null}
+                        toggle={toggleGalaxy}
+                        icon="M5 20C-3 15 6 4 15 5c9 1 4 12-4 11-5-.6-2-6 2-5 M19 4c8 5-1 16-10 15-9-1-4-12 4-11 5 .6 2 6-2 5"
+                    />
                 </div>
             </div>
 
@@ -905,5 +908,27 @@ export function SolarSystem() {
                 Based on data from NASA/JPL and IPAC.
             </div>
         </div>
+    )
+}
+
+
+function MobileToggle({ label, active, toggle, icon }: {
+    label: string
+    active: boolean
+    toggle: () => void
+    icon: string
+}) {
+    return (
+        <button
+            type="button"
+            aria-pressed={active}
+            onClick={toggle}
+            className="relative flex h-11 w-full items-center gap-2.5 before:absolute before:inset-x-2 before:top-0 before:h-px before:bg-white/15 first:before:hidden aria-pressed:before:hidden [&[aria-pressed=true]+button]:before:hidden rounded-xl px-2.5 text-sm font-medium text-white/90 transition-colors focus-visible:outline-cyan-300 aria-pressed:bg-cyan-400/15 aria-pressed:text-cyan-300 aria-pressed:ring-1 aria-pressed:ring-inset aria-pressed:ring-cyan-300/20"
+        >
+            <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                <path d={icon} />
+            </svg>
+            {label}
+        </button>
     )
 }

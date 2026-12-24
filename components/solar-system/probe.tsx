@@ -13,6 +13,7 @@ export function Probe({
     data,
     onSelect,
     isSelected,
+    galaxy = false,
     dimOrbit,
     focusTargetRef,
     simTimeRef,
@@ -21,6 +22,7 @@ export function Probe({
     data: ProbeData
     onSelect: (probe: ProbeData | null) => void
     isSelected: boolean
+    galaxy?: boolean
     dimOrbit: boolean
     focusTargetRef?: FocusTargetRef | null
     simTimeRef: { current: Date }
@@ -85,12 +87,14 @@ export function Probe({
                 distance * initialTrajectoryPosition.z,
             ]}
         >
-            <line>
-                <bufferGeometry ref={pathRef}>
-                    <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-                </bufferGeometry>
-                <lineBasicMaterial color={data.color} transparent opacity={dimOrbit ? 0.18 : 0.72} />
-            </line>
+            {!galaxy && (
+                <line>
+                    <bufferGeometry ref={pathRef}>
+                        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+                    </bufferGeometry>
+                    <lineBasicMaterial color={data.color} transparent opacity={dimOrbit ? 0.18 : 0.72} />
+                </line>
+            )}
 
             <mesh
                 ref={probeRef}
