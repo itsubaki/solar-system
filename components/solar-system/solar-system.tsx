@@ -632,7 +632,7 @@ export function SolarSystem() {
                     <li><b>z</b> / <b>x</b>: Object scale</li>
                     <li><b>d</b>: Dwarfs</li>
                     <li><b>c</b>: Comets</li>
-                    <li><b>g</b>: Galaxy</li>
+                    <li><b>g</b>: Galactic trails</li>
                     <li><b>p</b>: Probes</li>
                 </ul>
             </div>
@@ -714,7 +714,7 @@ export function SolarSystem() {
                         icon="M9 7h6v10H9z M2 9h7v6H2z M15 9h7v6h-7z M5.5 9v6 M18.5 9v6 M12 7V3 M10 20h4 M12 17v3"
                     />
                     <MobileToggle
-                        label="Galaxy"
+                        label="Trails"
                         active={galaxy !== null}
                         toggle={toggleGalaxy}
                         icon="M5 20C-3 15 6 4 15 5c9 1 4 12-4 11-5-.6-2-6 2-5 M19 4c8 5-1 16-10 15-9-1-4-12 4-11 5 .6 2 6-2 5"
