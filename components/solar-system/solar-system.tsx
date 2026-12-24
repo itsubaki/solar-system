@@ -204,7 +204,7 @@ function Scene({
                 position={DEFAULT_CAMERA_POSITION_ARRAY}
                 fov={60}
                 near={0.001}
-                far={2000}
+                far={galaxy !== null ? 50000 : 2000}
                 onUpdate={(nextCamera) => nextCamera.lookAt(DEFAULT_CAMERA_TARGET)}
             />
 

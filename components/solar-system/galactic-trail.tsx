@@ -7,9 +7,13 @@ import { PLANET_MODEL_START, PLANET_MODEL_END } from "@/lib/planet-elements"
 import { PLANETS, type PlanetData } from "@/lib/planet-data"
 
 // Follow the Sun over a short, nearly straight section of its galactic orbit.
-// Compress its travel to 1 AU per year so individual turns remain visible.
+
 const year = 365.25 * MS_PER_DAY
-const travel = new Vector3(0.5, Math.sqrt(0.75), 0)
+// Astropy Galactocentric v4.0 solar velocity (12.9, 245.6, 7.78) km/s,
+// rotated from Galactic to J2000 ecliptic axes, then mapped to scene (X, Z, -Y).
+// https://docs.astropy.org/en/stable/api/astropy.coordinates.Galactocentric.html
+const travel = new Vector3(113.895, 214.401, 40.082)
+    .multiplyScalar(year / 1000 / ASTRONOMICAL_UNIT)
 // The Sun's trail spans the same history as the outermost major planet.
 const longestPeriod = Math.max(...PLANETS.map(body => body.orbitalPeriod)) * MS_PER_DAY
 
