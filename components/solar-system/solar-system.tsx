@@ -305,7 +305,7 @@ export function SolarSystem() {
     const [objectScaleIndex, setObjectScaleIndex] = useState(1)
     const [showDwarfPlanets, setShowDwarfPlanets] = useState(false)
     const [showComets, setShowComets] = useState(false)
-    const [optionsOpen, setOptionsOpen] = useState(true)
+    const [optionsOpen, setOptionsOpen] = useState(false)
     const [galaxy, setGalaxy] = useState<number | null>(null)
     const [showProbes, setShowProbes] = useState(false)
     const [showPlanetInfo, setShowPlanetInfo] = useState(false)
