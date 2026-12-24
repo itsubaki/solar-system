@@ -22,6 +22,7 @@ import { PROBES, type ProbeData } from "@/lib/probe-data"
 import { Clock } from "./clock"
 import { Sun } from "./sun"
 import { SunInfo } from "./sun-info"
+import { GalacticTrail } from "./galactic-trail"
 import { Planet } from "./planet"
 import { PlanetInfo } from "./planet-info"
 import { SatelliteInfo } from "./satellite-info"
@@ -114,6 +115,7 @@ function getSelectableTargets(
 }
 
 function Scene({
+    galaxy,
     selectedComet,
     selectedPlanet,
     selectedProbe,
@@ -152,6 +154,7 @@ function Scene({
     onCameraDistanceChange: (distance: number) => void
     onDesiredCameraDistanceChange: (distance: number) => void
     simTimeRef: { current: Date }
+    galaxy: number | null
     orbitEpoch: Date
 }) {
     const visiblePlanets = useMemo(
@@ -213,6 +216,11 @@ function Scene({
 
             <Stars simTimeRef={simTimeRef} />
 
+            {galaxy !== null && <GalacticTrail start={galaxy} clock={simTimeRef} dim={false} />}
+            {galaxy !== null && visiblePlanets.map(planet => (
+                <GalacticTrail start={galaxy} key={planet.name} planet={planet} clock={simTimeRef}
+                    dim={shouldDimOrbits && selectedPlanet?.name !== planet.name} />
+            ))}
             <Sun
                 onSelect={onSelectSun}
                 focusTargetRef={focusedPlanetPositionRef}
@@ -225,6 +233,7 @@ function Scene({
             {visiblePlanets.map((planet) => (
                 <Planet
                     key={planet.name}
+                    galaxy={galaxy !== null}
                     data={planet}
                     onSelect={onSelectPlanet}
                     onSelectSatellite={onSelectSatellite}
@@ -285,6 +294,7 @@ export function SolarSystem() {
     const [objectScaleIndex, setObjectScaleIndex] = useState(1)
     const [showDwarfPlanets, setShowDwarfPlanets] = useState(false)
     const [showComets, setShowComets] = useState(false)
+    const [galaxy, setGalaxy] = useState<number | null>(null)
     const [showProbes, setShowProbes] = useState(false)
     const [showPlanetInfo, setShowPlanetInfo] = useState(false)
     const [selectedComet, setSelectedComet] = useState<CometData | null>(null)
@@ -503,6 +513,11 @@ export function SolarSystem() {
         }
     }, [orbitSpeedScale])
 
+    const toggleGalaxy = useCallback(() => {
+        const now = simTimeRef.current.getTime()
+        setGalaxy(value => value === null ? now : null)
+    }, [])
+
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             const activeElement = document.activeElement
@@ -551,6 +566,12 @@ export function SolarSystem() {
                     event.preventDefault();
                     toggleDwarfPlanets();
                     break;
+                case "g": {
+                    event.preventDefault();
+                    if (event.repeat) break;
+                    toggleGalaxy();
+                    break;
+                }
                 case "p":
                     event.preventDefault();
                     toggleProbes();
@@ -562,7 +583,7 @@ export function SolarSystem() {
 
         window.addEventListener("keydown", handleKeyDown);
         return () => window.removeEventListener("keydown", handleKeyDown);
-    }, [selectNextTarget, selectPrevTarget, toggleComets, toggleDwarfPlanets, toggleProbes, updateObjectScaleIndex]);
+    }, [selectNextTarget, selectPrevTarget, toggleComets, toggleDwarfPlanets, toggleGalaxy, toggleProbes, updateObjectScaleIndex]);
 
     return (
         <div className="relative w-full h-[100dvh] overflow-hidden bg-background">
@@ -601,6 +622,7 @@ export function SolarSystem() {
                     <li><b>z</b> / <b>x</b>: Object scale</li>
                     <li><b>d</b>: Dwarfs</li>
                     <li><b>c</b>: Comets</li>
+                    <li><b>g</b>: Galaxy</li>
                     <li><b>p</b>: Probes</li>
                 </ul>
             </div>
@@ -685,6 +707,15 @@ export function SolarSystem() {
                     >
                         Probes
                     </button>
+
+                    <button
+                        type="button"
+                        className={`rounded-full px-2 py-1 text-[12px] font-medium transition focus:outline-none ${galaxy !== null ? "bg-primary text-primary-foreground" : "bg-background/65 text-foreground ring-1 ring-white/15 backdrop-blur-sm"}`}
+                        aria-pressed={galaxy !== null}
+                        onClick={toggleGalaxy}
+                    >
+                        Galaxy
+                    </button>
                 </div>
             </div>
 
@@ -701,6 +732,7 @@ export function SolarSystem() {
                 <Canvas className="size-full touch-none">
                     <Suspense fallback={null}>
                         <Scene
+                            galaxy={galaxy}
                             selectedComet={selectedComet}
                             selectedPlanet={selectedPlanet}
                             selectedProbe={selectedProbe}

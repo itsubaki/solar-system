@@ -21,6 +21,7 @@ export function Planet({
     selectedSatellite,
     isSelected,
     hasSelection,
+    galaxy = false,
     dimOrbit,
     showSatellites,
     focusTargetRef,
@@ -34,6 +35,7 @@ export function Planet({
     selectedSatellite: (SatelliteData & { parentPlanetName: string }) | null
     isSelected: boolean
     hasSelection: boolean
+    galaxy?: boolean
     dimOrbit: boolean
     showSatellites: boolean
     focusTargetRef?: FocusTargetRef | null
@@ -133,7 +135,7 @@ export function Planet({
     })
     return (
         <group quaternion={orbitPlaneQuaternion}>
-            <group ref={orbitRef} quaternion={periapsis}>
+            <group visible={!galaxy} ref={orbitRef} quaternion={periapsis}>
                 <EllipseOrbit
                     focusedBody={isSelected ? groupRef : undefined}
                     semiMajorAxis={semiMajorAxis}
